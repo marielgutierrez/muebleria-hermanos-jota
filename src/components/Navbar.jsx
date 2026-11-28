@@ -56,20 +56,20 @@ function Navbar({ cantidadCarrito = 0, onAbrirCarrito }) {
               ) : (
                 <>
                   <li>
-                    <NavLink to="/perfil">
-                      Mi perfil
-                    </NavLink>
+                    <NavLink to="/perfil">Mi perfil</NavLink>
                   </li>
                   <li>
-                    <li>
-                      <NavLink to="/mis-pedidos">
-                       Mis pedidos
-                       </NavLink>
-                       </li>
+                    <NavLink to="/mis-pedidos">Mis pedidos</NavLink>
+                  </li>
+                  <li className="nav-user-greeting">
                     <span>Hola, {user?.name}</span>
                   </li>
                   <li>
-                    <button type="button" onClick={handleLogout}>
+                    <button
+                      type="button"
+                      className="nav-logout-btn"
+                      onClick={handleLogout}
+                    >
                       Cerrar sesión
                     </button>
                   </li>
