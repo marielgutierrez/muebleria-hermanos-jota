@@ -1,7 +1,8 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-const JWT_SECRET = process.env.JWT_SECRET || "hermanos_jota_jwt_secret_key_2026";
+const getJwtSecret = () =>
+  process.env.JWT_SECRET || "hermanos_jota_jwt_secret_key_2026";
 
 /**
  * Middleware para proteger rutas mediante autenticación JWT
@@ -39,7 +40,7 @@ const authMiddleware = async (req, res, next) => {
     // 3. Validar token con la clave secreta
     let decoded;
     try {
-      decoded = jwt.verify(token, JWT_SECRET);
+      decoded = jwt.verify(token, getJwtSecret());
     } catch (jwtErr) {
       if (jwtErr.name === "TokenExpiredError") {
         return res.status(401).json({

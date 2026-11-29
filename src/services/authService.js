@@ -1,8 +1,20 @@
 
-// Dirección base de nuestra API
-const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:4000/api"
-).replace(/\/+$/, "");
+// Normaliza la dirección base de la API asegurando el prefijo /api
+const getApiBaseUrl = () => {
+  const envUrl =
+    (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) || "";
+
+  if (!envUrl || !envUrl.trim()) {
+    return "http://localhost:4000/api";
+  }
+
+  let clean = envUrl.trim().replace(/\/+$/, "");
+  clean = clean.replace(/\/(productos|products|auth|orders|pedidos)$/i, "");
+
+  return clean.endsWith("/api") ? clean : `${clean}/api`;
+};
+
+const API_URL = getApiBaseUrl();
 
 // Función para procesar las respuestas del servidor
 const procesarRespuesta = async (respuesta) => {

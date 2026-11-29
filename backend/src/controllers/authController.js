@@ -1,19 +1,32 @@
 const User = require('../models/User');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+
+const getJwtSecret = () =>
+  process.env.JWT_SECRET || 'hermanos_jota_jwt_secret_key_2026';
+
+const getJwtExpiresIn = () => process.env.JWT_EXPIRES_IN || '24h';
 
 // POST /api/auth/register
 const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    // 1. Validar datos obligatorios
+    // 1. Validar datos obligatorios y longitud mínima antes de hashear
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Todos los campos son obligatorios' });
     }
 
+    if (password.length < 6) {
+      return res.status(400).json({
+        message: 'La contraseña debe tener al menos 6 caracteres',
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
     // 2. Validar que el email no esté registrado previamente
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(400).json({ message: 'El email ya está registrado' });
     }
@@ -24,16 +37,23 @@ const register = async (req, res) => {
 
     // 4. Guardar el usuario forzando role: 'user' (evita escalada de privilegios)
     const newUser = new User({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       role: 'user',
     });
     await newUser.save();
 
+    const token = jwt.sign(
+      { id: newUser._id, email: newUser.email, role: newUser.role },
+      getJwtSecret(),
+      { expiresIn: getJwtExpiresIn() }
+    );
+
     // 5. Devolver respuesta sin exponer la contraseña
     return res.status(201).json({
       message: 'Usuario registrado exitosamente',
+      token,
       user: {
         _id: newUser._id,
         id: newUser._id,
@@ -45,6 +65,9 @@ const register = async (req, res) => {
   } catch (error) {
     if (error.name === 'ValidationError') {
       return res.status(400).json({ message: error.message });
+    }
+    if (error.code === 11000) {
+      return res.status(400).json({ message: 'El email ya está registrado' });
     }
     return res.status(500).json({
       message: 'Error en el servidor al registrar usuario',
@@ -80,8 +103,8 @@ const login = async (req, res) => {
     // 4. Generar JWT incluyendo id, email y role
     const token = jwt.sign(
       { id: user._id, email: user.email, role: userRole },
-      process.env.JWT_SECRET,
-      { expiresIn: '24h' }
+      getJwtSecret(),
+      { expiresIn: getJwtExpiresIn() }
     );
 
     // 5. Devolver token e información pública del usuario con su rol
