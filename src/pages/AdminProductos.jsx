@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Hero from "../components/Hero";
+import useModal from "../context/useModal";
 import { getProductos, deleteProducto } from "../services/productService";
 
 function AdminProductos({ onProductoModificado }) {
+  const { showConfirm } = useModal();
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -35,9 +37,13 @@ function AdminProductos({ onProductoModificado }) {
     const id = producto.id !== undefined ? producto.id : producto._id;
     const nombre = producto.name || producto.nombre || "esta pieza";
 
-    const confirmacion = window.confirm(
-      `¿Estás seguro de que deseas eliminar permanentemente "${nombre}"?\nEsta acción modificará la base de datos y no se puede deshacer.`
-    );
+    const confirmacion = await showConfirm({
+      title: "Eliminar producto",
+      message: `¿Estás seguro de que deseas eliminar permanentemente "${nombre}"?\nEsta acción modificará la base de datos y no se puede deshacer.`,
+      confirmText: "Eliminar",
+      cancelText: "Cancelar",
+      variant: "danger",
+    });
 
     if (!confirmacion) {
       return;

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import CartContext from "./CartContext";
+import useModal from "./useModal";
 
 const STORAGE_KEY = "hj_carrito";
 
@@ -18,6 +19,7 @@ function leerCarritoGuardado() {
  * Persiste en localStorage automáticamente y valida stock contra el catálogo en tiempo real.
  */
 export function CartProvider({ children }) {
+  const { showAlert } = useModal();
   const [carrito, setCarrito] = useState(leerCarritoGuardado);
   const [mostrarCarrito, setMostrarCarrito] = useState(false);
   const [alertasStock, setAlertasStock] = useState([]);
@@ -108,51 +110,67 @@ export function CartProvider({ children }) {
   }, [carrito]);
 
   // ── Agregar producto ──────────────────────────────────────────────────────
-  const agregarAlCarrito = useCallback((producto, cantidad = 1) => {
-    const id = producto?.id !== undefined ? producto.id : producto?._id;
-    if (id === undefined) return false;
+  const agregarAlCarrito = useCallback(
+    (producto, cantidad = 1) => {
+      const id = producto?.id !== undefined ? producto.id : producto?._id;
+      if (id === undefined) return false;
 
-    const nombre = producto.name || producto.nombre || "este producto";
-    const stock = Number(producto.stock !== undefined ? producto.stock : 5);
+      const nombre = producto.name || producto.nombre || "este producto";
+      const stock = Number(producto.stock !== undefined ? producto.stock : 5);
 
-    if (stock <= 0) {
-      alert(`Lo sentimos, "${nombre}" no tiene stock disponible.`);
-      return false;
-    }
+      if (stock <= 0) {
+        showAlert({
+          title: "Sin stock disponible",
+          message: `Lo sentimos, "${nombre}" no tiene stock disponible.`,
+          variant: "warning",
+        });
+        return false;
+      }
 
-    const cantidadNumerica = Math.max(1, Number(cantidad) || 1);
-
-    setCarrito((prev) => {
-      const existente = prev.find(
+      const existenteActual = carrito.find(
         (item) => String(item.id ?? item._id) === String(id)
       );
-      const cantidadActual = existente ? existente.cantidad : 0;
-
-      if (cantidadActual >= stock) {
-        alert(
-          `No podés agregar más unidades de "${nombre}". Stock máximo: ${stock}.`
-        );
-        return prev;
+      if (existenteActual && existenteActual.cantidad >= stock) {
+        showAlert({
+          title: "Stock máximo alcanzado",
+          message: `No podés agregar más unidades de "${nombre}". Stock máximo: ${stock}.`,
+          variant: "warning",
+        });
+        return false;
       }
 
-      const nuevaCantidad = Math.min(cantidadActual + cantidadNumerica, stock);
+      const cantidadNumerica = Math.max(1, Number(cantidad) || 1);
 
-      if (existente) {
-        return prev.map((item) =>
-          String(item.id ?? item._id) === String(id)
-            ? { ...item, cantidad: nuevaCantidad, stock }
-            : item
+      setCarrito((prev) => {
+        const existente = prev.find(
+          (item) => String(item.id ?? item._id) === String(id)
         );
-      }
+        const cantidadActual = existente ? existente.cantidad : 0;
 
-      return [
-        ...prev,
-        { ...producto, id, cantidad: Math.min(cantidadNumerica, stock), stock },
-      ];
-    });
+        if (cantidadActual >= stock) {
+          return prev;
+        }
 
-    return true;
-  }, []);
+        const nuevaCantidad = Math.min(cantidadActual + cantidadNumerica, stock);
+
+        if (existente) {
+          return prev.map((item) =>
+            String(item.id ?? item._id) === String(id)
+              ? { ...item, cantidad: nuevaCantidad, stock }
+              : item
+          );
+        }
+
+        return [
+          ...prev,
+          { ...producto, id, cantidad: Math.min(cantidadNumerica, stock), stock },
+        ];
+      });
+
+      return true;
+    },
+    [carrito, showAlert]
+  );
 
   // ── Eliminar producto ─────────────────────────────────────────────────────
   const eliminarDelCarrito = useCallback((id) => {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Hero from "../components/Hero";
+import useModal from "../context/useModal";
 
 const LIMITE_CARACTERES = 600;
 
@@ -29,6 +30,7 @@ const datosContacto = [
 ];
 
 function Contacto() {
+  const { showAlert } = useModal();
   const [formData, setFormData] = useState({
     nombre: "",
     email: "",
@@ -51,7 +53,11 @@ function Contacto() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.nombre.trim() || !formData.email.trim() || !formData.mensaje.trim()) {
-      alert("Por favor completá todos los campos requeridos.");
+      showAlert({
+        title: "Campos requeridos",
+        message: "Por favor completá todos los campos requeridos.",
+        variant: "warning",
+      });
       return;
     }
     setEnviado(true);

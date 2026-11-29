@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import useModal from "../context/useModal";
 
 const formatPrice = (precio) =>
   Number(precio).toLocaleString("es-AR", {
@@ -9,6 +10,7 @@ const formatPrice = (precio) =>
   });
 
 function ProductDetail({ producto, onAgregar }) {
+  const { showAlert } = useModal();
   const {
     id,
     _id,
@@ -53,7 +55,11 @@ function ProductDetail({ producto, onAgregar }) {
   const handleAgregar = () => {
     if (sinStock || cantidad <= 0) return;
     if (cantidad > stock) {
-      alert(`No podés agregar más de ${stock} unidades (stock máximo disponible).`);
+      showAlert({
+        title: "Stock insuficiente",
+        message: `No podés agregar más de ${stock} unidades (stock máximo disponible).`,
+        variant: "warning",
+      });
       return;
     }
 
