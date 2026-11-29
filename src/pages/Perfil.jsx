@@ -1,6 +1,11 @@
+import { useEffect } from "react";
 import { useAuth } from "../context/useAuth";
 
 function Perfil() {
+  useEffect(() => {
+    document.title = "Mi perfil | Hermanos Jota";
+  }, []);
+
   const { user } = useAuth();
 
   if (!user) {
