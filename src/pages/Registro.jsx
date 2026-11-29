@@ -1,10 +1,14 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 
 function Registro() {
- const { register } = useAuth();
+  useEffect(() => {
+    document.title = "Registro | Hermanos Jota";
+  }, []);
+
+  const { register } = useAuth();
 const navigate = useNavigate();
 
   // Estados del formulario

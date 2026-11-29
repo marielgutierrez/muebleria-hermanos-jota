@@ -1,8 +1,12 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "../context/useAuth";
 
 function Login() {
+  useEffect(() => {
+    document.title = "Iniciar sesión | Hermanos Jota";
+  }, []);
+
   const { login } = useAuth();
   const navigate = useNavigate();
 const location = useLocation();

@@ -30,6 +30,10 @@ function formatearFecha(fechaIso) {
  * - Maneja estados de carga, error y usuario sin pedidos.
  */
 function MisPedidos() {
+  useEffect(() => {
+    document.title = "Mis pedidos | Hermanos Jota";
+  }, []);
+
   const { user, token, isAuthenticated, authLoading } = useAuth();
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
