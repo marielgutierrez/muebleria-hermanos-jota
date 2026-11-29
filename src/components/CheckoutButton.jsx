@@ -11,9 +11,12 @@ import { useAuth } from "../context/useAuth";
  * - Valida disponibilidad de stock bloqueando la compra si no hay stock.
  * - Evita compras duplicadas (control de estado de carga contra doble clic).
  * - Vacía el carrito ÚNICAMENTE cuando el backend confirma el pedido.
- * - Muestra confirmación detallada o mensaje de error según la respuesta.
+ * - Al concretar la compra:
+ *    1. Actualiza el listado de productos desde la API (nuevo stock).
+ *    2. Redirige al usuario al inicio (/).
+ *    3. Cierra el modal del carrito si estaba abierto.
  */
-function CheckoutButton({ onCerrarCarrito }) {
+function CheckoutButton({ onCerrarCarrito, onCompraExitosa }) {
   const {
     carrito,
     total,
@@ -66,11 +69,28 @@ function CheckoutButton({ onCerrarCarrito }) {
       vaciarCarrito();
       setPedidoConfirmado(pedidoCreado);
 
-      if (onCerrarCarrito) {
-        setTimeout(onCerrarCarrito, 3500);
+      // 7. Actualizar el listado de productos de inmediato para reflejar el nuevo stock
+      if (typeof onCompraExitosa === "function") {
+        onCompraExitosa();
       }
+      window.dispatchEvent(
+        new CustomEvent("compra-finalizada", { detail: pedidoCreado })
+      );
+
+      // 8. Cerrar modal y devolver al usuario a la página de inicio
+      setTimeout(() => {
+        if (typeof onCerrarCarrito === "function") {
+          onCerrarCarrito();
+        }
+        navigate("/", {
+          state: {
+            compraExitosa: true,
+            orderId: pedidoCreado?._id || pedidoCreado?.id || "",
+          },
+        });
+      }, 1800);
     } catch (err) {
-      // 7. Mostrar errores si la compra falla
+      // 9. Mostrar errores si la compra falla
       console.error("Error al procesar la compra:", err);
       setError(
         err.message ||
@@ -81,7 +101,7 @@ function CheckoutButton({ onCerrarCarrito }) {
     }
   };
 
-  // Vista cuando la compra fue confirmada con éxito
+  // Vista cuando la compra fue confirmada con éxito (mientras redirige al inicio)
   if (pedidoConfirmado) {
     const orderId =
       pedidoConfirmado._id ||
@@ -95,15 +115,17 @@ function CheckoutButton({ onCerrarCarrito }) {
         <span className="checkout-confirmado__icon" aria-hidden="true">🎉</span>
         <h4 className="checkout-confirmado__titulo">¡Compra confirmada!</h4>
         <p className="checkout-confirmado__msg">
-          Tu pedido {orderDisplay} fue registrado con éxito. Muchas gracias por elegir Hermanos Jota.
+          Tu pedido {orderDisplay} se concretó con éxito. Redirigiéndote al inicio...
         </p>
         <div className="checkout-confirmado__actions">
           <Link
-            to="/mis-pedidos"
+            to="/"
             className="btn btn--primary btn--small checkout-confirmado__link"
-            onClick={onCerrarCarrito}
+            onClick={() => {
+              if (onCerrarCarrito) onCerrarCarrito();
+            }}
           >
-            Ver mis pedidos
+            Volver al inicio ahora
           </Link>
         </div>
       </div>

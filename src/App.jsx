@@ -61,6 +61,17 @@ function App() {
     }
   }, [productos, sincronizarConInventario]);
 
+  // Recargar productos desde el backend cada vez que se concrete una compra
+  useEffect(() => {
+    const handleCompraFinalizada = () => {
+      cargarProductos();
+    };
+    window.addEventListener("compra-finalizada", handleCompraFinalizada);
+    return () => {
+      window.removeEventListener("compra-finalizada", handleCompraFinalizada);
+    };
+  }, [cargarProductos]);
+
   return (
     <>
       <Navbar
@@ -132,7 +143,10 @@ function App() {
           />
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Registro />} />
-          <Route path="/carrito" element={<CarritoPage />} />
+          <Route
+            path="/carrito"
+            element={<CarritoPage onCompraExitosa={cargarProductos} />}
+          />
 
           {/* Rutas Protegidas de Usuario (Sprint 7 y 8) */}
           <Route element={<ProtectedRoute />}>
@@ -152,7 +166,10 @@ function App() {
 
       {/* Vista modal del carrito conectada a CartContext */}
       {mostrarCarrito && (
-        <Carrito onCerrar={() => setMostrarCarrito(false)} />
+        <Carrito
+          onCerrar={() => setMostrarCarrito(false)}
+          onCompraExitosa={cargarProductos}
+        />
       )}
 
       <Footer />

@@ -4,7 +4,7 @@ import { crearPedido } from "../services/orderService";
 import useCart from "../context/useCart";
 import { useAuth } from "../context/useAuth";
 
-function CheckoutButton({ onCerrarCarrito }) {
+function CheckoutButton({ onCerrarCarrito, onCompraExitosa }) {
   const {
     carrito,
     total,
@@ -50,9 +50,24 @@ function CheckoutButton({ onCerrarCarrito }) {
       vaciarCarrito();
       setPedidoConfirmado(pedidoCreado);
 
-      if (onCerrarCarrito) {
-        setTimeout(onCerrarCarrito, 3500);
+      if (typeof onCompraExitosa === "function") {
+        onCompraExitosa();
       }
+      window.dispatchEvent(
+        new CustomEvent("compra-finalizada", { detail: pedidoCreado })
+      );
+
+      setTimeout(() => {
+        if (typeof onCerrarCarrito === "function") {
+          onCerrarCarrito();
+        }
+        navigate("/", {
+          state: {
+            compraExitosa: true,
+            orderId: pedidoCreado?._id || pedidoCreado?.id || "",
+          },
+        });
+      }, 1800);
     } catch (err) {
       console.error("Error al procesar la compra:", err);
       setError(
@@ -77,15 +92,17 @@ function CheckoutButton({ onCerrarCarrito }) {
         <span className="checkout-confirmado__icon" aria-hidden="true">🎉</span>
         <h4 className="checkout-confirmado__titulo">¡Compra confirmada!</h4>
         <p className="checkout-confirmado__msg">
-          Tu pedido {orderDisplay} fue registrado con éxito. Muchas gracias por elegir Hermanos Jota.
+          Tu pedido {orderDisplay} se concretó con éxito. Redirigiéndote al inicio...
         </p>
         <div className="checkout-confirmado__actions">
           <Link
-            to="/mis-pedidos"
+            to="/"
             className="btn btn--primary btn--small checkout-confirmado__link"
-            onClick={onCerrarCarrito}
+            onClick={() => {
+              if (onCerrarCarrito) onCerrarCarrito();
+            }}
           >
-            Ver mis pedidos
+            Volver al inicio ahora
           </Link>
         </div>
       </div>

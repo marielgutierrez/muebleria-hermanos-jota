@@ -54,6 +54,16 @@ function App() {
     }
   }, [productos, sincronizarConInventario]);
 
+  useEffect(() => {
+    const handleCompraFinalizada = () => {
+      cargarProductos();
+    };
+    window.addEventListener("compra-finalizada", handleCompraFinalizada);
+    return () => {
+      window.removeEventListener("compra-finalizada", handleCompraFinalizada);
+    };
+  }, [cargarProductos]);
+
   return (
     <>
       <Navbar
@@ -117,7 +127,10 @@ function App() {
           />
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Registro />} />
-          <Route path="/carrito" element={<CarritoPage />} />
+          <Route
+            path="/carrito"
+            element={<CarritoPage onCompraExitosa={cargarProductos} />}
+          />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/perfil" element={<Perfil />} />
@@ -134,7 +147,10 @@ function App() {
       </main>
 
       {mostrarCarrito && (
-        <Carrito onCerrar={() => setMostrarCarrito(false)} />
+        <Carrito
+          onCerrar={() => setMostrarCarrito(false)}
+          onCompraExitosa={cargarProductos}
+        />
       )}
 
       <Footer />

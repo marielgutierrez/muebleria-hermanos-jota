@@ -6,7 +6,7 @@ import CheckoutButton from "../components/CheckoutButton";
  * Página /carrito — Vista completa del carrito de compras.
  * Conectada al CartContext global y al sistema de pedidos.
  */
-function Carrito() {
+function Carrito({ onCompraExitosa }) {
   const {
     carrito,
     eliminarDelCarrito,
@@ -222,7 +222,7 @@ function Carrito() {
             </div>
           </dl>
 
-          <CheckoutButton />
+          <CheckoutButton onCompraExitosa={onCompraExitosa} />
         </aside>
       </div>
     </section>

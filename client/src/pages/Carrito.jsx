@@ -2,7 +2,7 @@ import useCart from "../context/useCart";
 import { Link } from "react-router-dom";
 import CheckoutButton from "../components/CheckoutButton";
 
-function Carrito() {
+function Carrito({ onCompraExitosa }) {
   const {
     carrito,
     eliminarDelCarrito,
@@ -215,7 +215,7 @@ function Carrito() {
             </div>
           </dl>
 
-          <CheckoutButton />
+          <CheckoutButton onCompraExitosa={onCompraExitosa} />
         </aside>
       </div>
     </section>
