@@ -1,9 +1,21 @@
 // Servicio de pedidos — Conecta con el endpoint /api/orders (o /api/pedidos)
 // Requiere token JWT en headers para autenticar al usuario.
 
-const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:4000/api"
-).replace(/\/+$/, "");
+const getApiBaseUrl = () => {
+  const envUrl =
+    (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) || "";
+
+  if (!envUrl || !envUrl.trim()) {
+    return "http://localhost:4000/api";
+  }
+
+  let clean = envUrl.trim().replace(/\/+$/, "");
+  clean = clean.replace(/\/(productos|products|auth|orders|pedidos)$/i, "");
+
+  return clean.endsWith("/api") ? clean : `${clean}/api`;
+};
+
+const API_URL = getApiBaseUrl();
 
 /**
  * Función auxiliar para obtener el token del almacenamiento si no se provee.

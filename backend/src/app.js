@@ -59,12 +59,15 @@ app.use("/api/productos", productRoutes);
 app.use("/products", productRoutes);
 app.use("/productos", productRoutes);
 
-// Rutas de autenticación (Sprint 7 y 8 — Integrante 1)
+// Rutas de autenticación (compatibilidad con y sin prefijo /api)
 app.use("/api/auth", authRoutes);
+app.use("/auth", authRoutes);
 
-// Rutas de pedidos protegidas con JWT (Sprint 7 y 8 — Integrante 2)
+// Rutas de pedidos protegidas con JWT (compatibilidad con y sin prefijo /api)
 app.use("/api/orders", orderRoutes);
 app.use("/api/pedidos", orderRoutes);
+app.use("/orders", orderRoutes);
+app.use("/pedidos", orderRoutes);
 
 // Endpoint raíz y de verificación de salud (necesario para Render health checks)
 app.get("/", (req, res) => {
