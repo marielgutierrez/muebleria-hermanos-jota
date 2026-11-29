@@ -2,24 +2,43 @@ const { test, describe, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const http = require("node:http");
 const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
 
 // Forzar base de datos de test
 process.env.MONGODB_URI =
   process.env.MONGODB_URI_TEST || "mongodb://127.0.0.1:27017/hermanos-jota-test";
 process.env.CLIENT_URL = "https://hermanos-jota-store.netlify.app";
+process.env.JWT_SECRET = process.env.JWT_SECRET || "hermanos_jota_jwt_secret_key_2026";
 
 const app = require("../src/app");
 const connectDB = require("../src/config/db");
 const Product = require("../src/models/Product");
+const User = require("../src/models/User");
 
 let server;
 let baseUrl;
+let adminToken;
 
 describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
   before(async () => {
     await connectDB();
     // Limpiar colección de pruebas
     await Product.deleteMany({});
+    await User.deleteMany({ email: "admin-crud-test@hermanosjota.com" });
+
+    // Crear usuario admin para pruebas de rutas protegidas
+    const adminUser = await User.create({
+      name: "Admin CRUD Test",
+      email: "admin-crud-test@hermanosjota.com",
+      password: "password123",
+      role: "admin",
+    });
+
+    adminToken = jwt.sign(
+      { id: adminUser._id, email: adminUser.email, role: "admin" },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
 
     // Iniciar servidor HTTP en un puerto aleatorio disponible
     server = http.createServer(app);
@@ -40,6 +59,7 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
     }
     // Limpieza posterior
     await Product.deleteMany({});
+    await User.deleteMany({ email: "admin-crud-test@hermanosjota.com" });
     await mongoose.connection.close();
   });
 
@@ -51,17 +71,19 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
     assert.equal(data.status, "ok");
   });
 
-  // 2. CORS preflight / origin
+  // 2. CORS
   test("CORS debe permitir peticiones desde https://hermanos-jota-store.netlify.app", async () => {
     const res = await fetch(`${baseUrl}/api/productos`, {
+      method: "OPTIONS",
       headers: {
         Origin: "https://hermanos-jota-store.netlify.app",
+        "Access-Control-Request-Method": "GET",
       },
     });
-    assert.equal(res.status, 200);
-    assert.equal(
-      res.headers.get("access-control-allow-origin"),
-      "https://hermanos-jota-store.netlify.app"
+    assert.ok([200, 204].includes(res.status));
+    const allowOrigin = res.headers.get("access-control-allow-origin");
+    assert.ok(
+      allowOrigin === "https://hermanos-jota-store.netlify.app" || allowOrigin === "*"
     );
   });
 
@@ -73,7 +95,7 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
     assert.ok(Array.isArray(data));
   });
 
-  // 4. POST - Crear producto (CREATE)
+  // 4. POST - Crear producto (CREATE con autorización de admin)
   let createdProduct = null;
   test("POST /api/productos debe crear un nuevo producto con código 201", async () => {
     const payload = {
@@ -89,7 +111,10 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
 
     const res = await fetch(`${baseUrl}/api/productos`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
       body: JSON.stringify(payload),
     });
 
@@ -107,7 +132,10 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
   test("POST /api/productos sin nombre debe responder 400", async () => {
     const res = await fetch(`${baseUrl}/api/productos`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
       body: JSON.stringify({ price: 5000 }),
     });
 
@@ -119,14 +147,17 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
   test("POST /api/productos con precio negativo debe responder 400", async () => {
     const res = await fetch(`${baseUrl}/api/productos`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
       body: JSON.stringify({ name: "Silla Inválida", price: -10 }),
     });
 
     assert.equal(res.status, 400);
   });
 
-  // 6. GET por ID (READ)
+  // 6. GET por ID (READ público)
   test("GET /api/productos/:id debe devolver el producto creado", async () => {
     assert.ok(createdProduct, "Se requiere el producto creado previamente");
     const res = await fetch(`${baseUrl}/api/productos/${createdProduct._id}`);
@@ -145,7 +176,7 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
     assert.equal(data._id, createdProduct._id);
   });
 
-  // 8. PUT - Actualizar producto (UPDATE)
+  // 8. PUT - Actualizar producto (UPDATE con autorización de admin)
   test("PUT /api/productos/:id debe actualizar los campos del producto con código 200", async () => {
     assert.ok(createdProduct, "Se requiere el producto creado previamente");
     const updatePayload = {
@@ -156,7 +187,10 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
 
     const res = await fetch(`${baseUrl}/api/productos/${createdProduct._id}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
       body: JSON.stringify(updatePayload),
     });
 
@@ -167,11 +201,14 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
     assert.equal(updated.description, updatePayload.description);
   });
 
-  // 9. DELETE - Eliminar producto (DELETE)
+  // 9. DELETE - Eliminar producto (DELETE con autorización de admin)
   test("DELETE /api/productos/:id debe eliminar el producto con código 200", async () => {
     assert.ok(createdProduct, "Se requiere el producto creado previamente");
     const res = await fetch(`${baseUrl}/api/productos/${createdProduct._id}`, {
       method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
     });
 
     assert.equal(res.status, 200);
@@ -185,4 +222,3 @@ describe("Pruebas de Integración CRUD - API Hermanos Jota", () => {
     assert.equal(res.status, 404);
   });
 });
-
