@@ -6,7 +6,7 @@ import CheckoutButton from "./CheckoutButton";
  * Carrito (modal / drawer) — adaptado al CartContext global.
  * Conectado al sistema de pedidos y checkout con autenticación.
  */
-function Carrito({ onCerrar }) {
+function Carrito({ onCerrar, onCompraExitosa }) {
   const {
     carrito,
     eliminarDelCarrito,
@@ -211,7 +211,10 @@ function Carrito({ onCerrar }) {
             )}
 
             {/* Botón de checkout conectado al servicio y autenticación */}
-            <CheckoutButton onCerrarCarrito={onCerrar} />
+            <CheckoutButton
+              onCerrarCarrito={onCerrar}
+              onCompraExitosa={onCompraExitosa}
+            />
           </div>
         )}
       </div>
